@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#fcf9ef">
+  <title>PairTrace · Devil is in the Details</title>
+  <meta name="description" content="Explore how a decoder leaves a faint texture in an AI image, where vision models learn it, and why sharing can make it hard to detect.">
+  <meta name="author" content="Kartik Kuckreja, Shan Jia, Athula Balachandran, Abhinav Dhall, Muhammad Haris Khan">
+  <meta name="citation_title" content="Devil is in the Details: What, Where and Why of Foundation Model-based Synthetic Image Detection">
+  <meta name="citation_author" content="Kartik Kuckreja">
+  <meta name="citation_author" content="Shan Jia">
+  <meta name="citation_author" content="Athula Balachandran">
+  <meta name="citation_author" content="Abhinav Dhall">
+  <meta name="citation_author" content="Muhammad Haris Khan">
+  <meta name="citation_pdf_url" content="https://openreview.net/pdf?id=izreXDbAh2">
+  <meta property="og:title" content="Devil is in the Details · PairTrace">
+  <meta property="og:description" content="What gives an AI image away? Try three interactive experiments from the paper.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://kjaerstuisk.github.io/kartikkuckreja.github.io/pairtrace/assets/cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://kjaerstuisk.github.io/kartikkuckreja.github.io/pairtrace/">
+  <link rel="icon" href="assets/bird.webp">
+  <link rel="stylesheet" href="style.css">
+  <script defer src="assets/examples.js"></script>
+  <script defer src="interact.js"></script>
+</head>
+<body>
+<svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+  <symbol id="github" viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 .7a11.6 11.6 0 0 0-3.66 22.61c.58.11.79-.25.79-.56v-2.17c-3.23.7-3.91-1.37-3.91-1.37-.53-1.34-1.29-1.7-1.29-1.7-1.05-.72.08-.7.08-.7 1.17.08 1.78 1.19 1.78 1.19 1.04 1.78 2.72 1.26 3.38.97.11-.75.4-1.26.74-1.55-2.58-.29-5.29-1.29-5.29-5.73 0-1.27.45-2.31 1.2-3.13-.12-.3-.52-1.48.11-3.08 0 0 .98-.31 3.19 1.19a11.1 11.1 0 0 1 5.8 0c2.21-1.5 3.18-1.19 3.18-1.19.64 1.6.24 2.78.12 3.08.75.82 1.19 1.86 1.19 3.13 0 4.45-2.72 5.43-5.3 5.72.41.36.78 1.07.78 2.16v3.18c0 .31.21.68.8.56A11.6 11.6 0 0 0 12 .7Z"/></symbol>
+  <symbol id="out" viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="M3 12h18m-7-7 7 7-7 7"/></symbol>
+  <symbol id="document" viewBox="0 0 24 24"><path d="M5 3a1 1 0 0 1 1-1h8l5 5v14a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1ZM13 2v6h6M9 12h6m-6 4h5"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4.7a1 1 0 0 1 1.5-.9L20 11.1a1 1 0 0 1 0 1.8L7.5 20.2a1 1 0 0 1-1.5-.9z"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="14" rx="2"/><path d="M4 17a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h11a2 2 0 0 1 2 2"/></symbol>
+</svg>
+<a href="#explore" class="skip">Skip to experiments</a>
+<header>
+ <div class="wrap mast">
+  <a href="#overview" class="brand"><img src="assets/bird.webp" alt="" width="52" height="52">PairTrace</a>
+  <nav aria-label="Project">
+   <a href="#overview" aria-current="location">Overview</a>
+   <a href="#explore">Explore</a>
+   <a href="#method">Method</a>
+   <a href="#results">Results</a>
+   <a href="#cite">Cite</a>
+  </nav>
+  <a class="btn code" href="https://github.com/KjAeRsTuIsK/PairTrace" target="_blank" rel="noopener" title="Code release coming soon"><svg><use href="#github"/></svg>Code<svg class="mini"><use href="#out"/></svg></a>
+  <button id="menu" aria-label="Toggle navigation" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M2 6h20M2 12h20M2 18h20"/></svg></button>
+ </div>
+</header>
+<main>
+<section id="overview" class="hero">
+  <div class="panorama" aria-hidden="true"><img class="bamboo" alt="" src="assets/bamboo.webp"><img class="hills" alt="" src="assets/hills.webp"><img class="plant left" alt="" src="assets/sprig.webp"><img class="plant right" alt="" src="assets/sprig.webp"></div>
+  <div class="wrap opening">
+    <div class="intro">
+      <h1><span>Devil is in</span><span>the Details<svg viewBox="0 0 490 28" aria-hidden="true"><path d="M4 21Q200 -7 484 14Q488 15 489 19Q466 15 375 14Q162 9 12 27Q1 28 4 21"/><path d="M25 25Q230 -6 432 21Q224 8 25 25"/></svg></span>
+        <small>What, Where and Why of Foundation<br class="long"> Model-based Synthetic Image Detection</small>
+      </h1>
+      <div class="authors">
+        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Kartik_Kuckreja1">Kartik Kuckreja<sup>1</sup></a>
+        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Shan_Jia1">Shan Jia<sup>2</sup></a>
+        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Athula_Balachandran1">Athula Balachandran<sup>2</sup></a><br>
+        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Abhinav_Dhall3">Abhinav Dhall<sup>3</sup></a>
+        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Muhammad_Haris_Khan3">Muhammad Haris Khan<sup>1</sup></a>
+      </div>
+      <div class="affiliations">
+        <a href="https://mbzuai.ac.ae/"><sup>1</sup>Mohamed bin Zayed University of Artificial Intelligence <span>AE</span></a>
+        <a href="https://google.com/"><sup>2</sup>Google <span>US</span></a>
+        <a href="https://monash.edu/"><sup>3</sup>Monash University <span>AU</span></a>
+      </div>
+      <div class="actions">
+        <a class="btn primary" href="https://openreview.net/pdf?id=izreXDbAh2" target="_blank" rel="noopener"><svg><use href="#document"/></svg>Read paper<svg class="mini"><use href="#out"/></svg></a>
+        <button class="btn" id="watch"><svg><use href="#play"/></svg>Watch video <span>2:29</span></button>
+      </div>
+    </div>
+    <div class="scene">
+      <div class="sun"></div>
+      <img class="cloud c1" src="assets/cloud.webp" alt=""><img class="cloud c2" src="assets/cloud.webp" alt="">
+      <div class="flight"><svg viewBox="0 0 320 155" aria-hidden="true"><path d="M4 128C95 172 198 29 121 49C62 65 143 181 252 60"/></svg><img src="assets/plane.webp" alt=""></div>
+      <div class="print">
+        <img class="tape" alt="" src="assets/tape.webp">
+        <svg class="rays" aria-hidden="true" viewBox="0 0 90 80"><path d="M44 63 10 14l15-5 25 51zm12-7L55 1l15 3-8 53zm12 9 12-32 10 6-17 29z"/></svg>
+        <button class="face" aria-label="Is this panda real or AI-generated? Reveal the recorded result" id="reveal">
+          <img id="exhibit" alt="A close-up of a panda" src="assets/example-0.png" fetchpriority="high">
+          <img src="assets/guess.webp" alt="Real or AI?" class="guess">
+          <span class="lens"><span></span></span>
+        </button>
+        <div class="answer" aria-live="polite" hidden>
+          <img src="assets/example-0.png" alt="" id="sample">
+          <strong id="truth"></strong><span id="model"></span>
+          <p id="decision"></p><small>Recorded PairTrace result</small>
+          <div><button id="back">View image</button><button id="another">Next <svg><use href="#next"/></svg></button></div>
+        </div>
+      </div>
+      <img class="friend" alt="" src="assets/lorikeet.webp">
+      <div class="hint"><svg viewBox="0 0 117 88" aria-hidden="true"><path d="M112 80Q45 96 20 11M4 37Q20 18 19 6L46 24"/></svg><img src="assets/reveal.webp" alt=""></div>
+    </div>
+  </div>
+  <a class="down" href="#explore" aria-label="Explore the experiments"><svg viewBox="0 0 24 24"><path d="m6 10 6 6 6-6"/></svg></a>
+</section>
+
+<section class="wrap block" id="explore">
+  <div class="center">
+    <p class="eyebrow">Interactive experiments</p>
+    <h2>What gives an AI image <em>away?</em></h2>
+    <p>A detector can get every answer right for the wrong reason. If only the real photos in a test are compressed, it can just look for compression. Then a messaging app compresses an AI image, and the same shortcut labels it real. How can we find a more reliable clue?</p>
+  </div>
+  <div class="steps" role="tablist" aria-label="Experiments">
+    <button role="tab" aria-selected="true" id="tab-what" aria-controls="what"><span>01</span> What</button>
+    <button role="tab" aria-selected="false" id="tab-where" aria-controls="where" tabindex="-1"><span>02</span> Where</button>
+    <button role="tab" aria-selected="false" id="tab-why" aria-controls="why" tabindex="-1"><span>03</span> Why</button>
+  </div>
+  <article role="tabpanel" id="what" aria-labelledby="tab-what">
+    <div class="experiment">
+      <div class="comparison">
+        <img id="photo" alt="Original lorikeet photograph" src="assets/bird-photo.png" loading="lazy">
+        <img id="rebuilt" alt="SDXL reconstruction" src="assets/bird-sdxl.png" loading="lazy">
+        <span class="tag">Photo</span><span class="tag second">Reconstruction</span>
+        <div class="divider"><span>‹ ›</span></div>
+        <input aria-label="Drag to compare the photo and reconstruction" type="range" min="0" max="100" value="50" id="wipe">
+        <canvas id="diff" hidden></canvas>
+      </div>
+      <div class="scenes" aria-label="Choose a scene">
+        <button data-photo="bird" aria-pressed="true"><img loading="lazy" src="assets/bird-photo.png" alt="Lorikeet"></button>
+        <button data-photo="boat" aria-pressed="false"><img loading="lazy" src="assets/boat-photo.png" alt="Sailboat"></button>
+        <button data-photo="car" aria-pressed="false"><img loading="lazy" src="assets/car-photo.png" alt="Vintage car"></button>
+      </div>
+    </div>
+    <div class="lesson">
+      <h3>What mark does a generator leave?</h3>
+      <p>Comparing a panda with a bird changes everything at once. Instead, we ask an AI model to rebuild a photo. Its decoder turns a compact code back into pixels. Now the scene stays the same.</p>
+      <p>Drag the divider. Can you spot the copy? Subtract the original to see the differences. Hidden in them is a texture we call the <b>decoder trace</b>.</p>
+      <div id="compare-tools"><div class="tools">
+        <label>Decoder <select id="decoder"><option value="sdxl">SDXL</option><option value="qwen_image">Qwen-Image</option><option value="movq">MoVQ</option></select></label>
+        <button id="subtract" class="btn primary" aria-pressed="false">Show differences</button>
+      </div>
+      <small id="diff-note" role="status">Original images and reconstructions from the paper.</small></div>
+      <button class="link onward" data-next="where">Where can a model read it? <svg><use href="#next"/></svg></button>
+    </div>
+  </article>
+  <article role="tabpanel" id="where" aria-labelledby="tab-where" hidden>
+    <div class="experiment chart">
+      <div class="graph-title">Photo vs. reconstruction <span>AUROC</span></div>
+      <svg id="plot" viewBox="0 0 470 285" role="img" aria-label="CLIP and DINOv3 both separate photos and copies most clearly in the middle blocks"></svg>
+      <div class="values"><b>CLIP-L <output id="clip"></output></b><b>DINOv3-L <output id="dino"></output></b></div>
+      <label>Block <output id="layer-value"></output><input type="range" id="layer" min="0" max="5" step="1" value="2" aria-label="Select measured block"></label>
+    </div>
+    <div class="lesson">
+      <h3>Where is the trace easiest to read?</h3>
+      <p>A vision model builds its understanding in stages called blocks. Most detectors start at the final output. We checked whether earlier blocks still held details the model would later discard.</p>
+      <p>Move through six measured blocks of two models. We trained a simple classifier at each one. A score of 0.5 means chance, and 1.0 means perfect separation.</p>
+      <p>Across all <b>13 models</b> we studied, the trace was strongest in the middle.</p>
+      <button class="link onward" data-next="why">Why does it fade? <svg><use href="#next"/></svg></button>
+    </div>
+  </article>
+  <article role="tabpanel" id="why" aria-labelledby="tab-why" hidden>
+    <div class="experiment chart">
+      <div class="graph-title">JPEG compression <span>CLIP-L · AUROC</span></div>
+      <div class="barset" aria-live="polite">
+        <div>Trained on untouched pairs <b id="plain"></b></div><div class="track"><i></i></div>
+        <div>Retrained at this quality <b id="refit"></b></div><div class="track"><i></i></div>
+      </div>
+      <label>JPEG quality <output id="quality-value"></output><input type="range" id="quality" min="0" max="7" step="1" value="3" aria-label="JPEG quality setting"></label>
+      <small id="jpeg-note"></small>
+    </div>
+    <div class="lesson">
+      <h3>Why lose a useful clue?</h3>
+      <p>The photo and its copy both show a lorikeet. To recognize the bird, a model learns to ignore small changes in texture. That helps explain why later blocks lose the trace.</p>
+      <p>Sharing adds a second challenge. JPEG can change <b>how</b> the trace appears inside the model. At quality 50, a classifier trained on untouched images is near chance. Train on compressed pairs and the score jumps from 0.52 to 0.87.</p>
+      <p>Try stronger compression. At quality 10, even retraining barely helps.</p>
+      <a class="link" href="#method">How does PairTrace use this? <svg><use href="#next"/></svg></a>
+    </div>
+  </article>
+</section>
+
+<section id="method" class="band"><div class="wrap block method">
+  <div class="book"><div class="sun"></div><img src="assets/book.webp" loading="lazy" alt="Illustrated cover of PairTrace with a rainbow lorikeet"></div>
+  <div>
+    <p class="eyebrow">The method</p><h2>Meet <em>PairTrace.</em></h2>
+    <p>We train with pairs. At test time, one image is enough.</p>
+    <ol>
+      <li><b>Keep the scene fixed.</b> Pair photos with their reconstructions and shallow regenerations. This makes shortcuts based on the subject less useful.</li>
+      <li><b>Read before the trace fades.</b> Take features from block 14 of CLIP-L and block 16 of DINOv3-L. Keep both models frozen, rescale the features using photos, then combine them.</li>
+      <li><b>Account for edits.</b> Train one reader on untouched pairs and 16 on different processing states. A gate estimates which states fit the image and weights the readers’ scores.</li>
+    </ol>
+    <button id="demo" class="link">Try the recorded examples <svg><use href="#next"/></svg></button>
+  </div>
+</div></section>
+
+<section id="results" class="wrap block">
+ <div class="center">
+  <p class="eyebrow">Results</p>
+  <h2>Does it work on <em>new generators?</em></h2>
+  <p>The main tests cover 91 generators across 10 public datasets. Select a group to compare scores on untouched images.</p>
+ </div>
+ <div class="switch" role="group" aria-label="Generator group"><button aria-pressed="true" data-group="1">Unseen generators</button><button aria-pressed="false" data-group="0">Known decoders</button></div>
+ <div class="tablewrap">
+  <table><caption class="sr">Mean scores in percent, trainable parameters and training images</caption>
+   <thead><tr><th>Detector</th><th>AUROC ↑</th><th>F1 ↑</th><th>Training images</th><th>Trained parameters</th></tr></thead>
+   <tbody>
+    <tr><th>PairTrace</th><td>94.5</td><td>83.4</td><td>30k</td><td>70k</td></tr>
+    <tr><th>Community Forensics</th><td>93.2</td><td>83.0</td><td>5.4M</td><td>22M</td></tr>
+    <tr><th>DDA</th><td>90.1</td><td>79.1</td><td>236k</td><td>3.1M</td></tr>
+    <tr><th>Effort</th><td>89.6</td><td>74.7</td><td>320k</td><td>190k</td></tr>
+   </tbody>
+  </table>
+ </div>
+ <p class="fine" id="group-note" role="status"></p>
+ <details class="mobile-training"><summary>Compare training costs</summary>
+   <p>PairTrace trained 70,000 parameters on about 30,000 images. Community Forensics trained 22 million on 5.4 million images, DDA trained 3.1 million on 236,000 images, and Effort trained 190,000 on roughly 320,000 images.</p>
+ </details>
+ <div class="trade"><div class="dots" aria-hidden="true"></div><div><h3>What happens after sharing?</h3><p>Across 21 processing chains, a single reader trained on clean images flagged 41.0% of real photos as AI. PairTrace reduced that to 15.5%, or about <b>62% fewer false alarms</b>. Strong compression can still hide AI images.</p><small>Results are averages across test sets. An individual prediction can be wrong.</small></div></div>
+</section>
+<section id="cite" class="band">
+ <div class="wrap block">
+  <div class="citation-title"><h2>Cite the <em>paper.</em></h2><button class="btn" id="bib"><svg><use href="#copy"/></svg><span>Copy BibTeX</span></button></div>
+  <pre><code id="citation">@misc{kuckreja_pairtrace,
+  title = {Devil is in the Details: What, Where and Why of Foundation Model-based Synthetic Image Detection},
+  author = {Kuckreja, Kartik and Jia, Shan and Balachandran, Athula and Dhall, Abhinav and Khan, Muhammad Haris},
+  url = {https://openreview.net/forum?id=izreXDbAh2}
+}</code></pre>
+  <p id="copy-note" role="status"></p>
+  <footer><a class="brand" href="#overview"><img src="assets/bird.webp" alt="" width="52" height="52">PairTrace</a><a href="https://openreview.net/pdf?id=izreXDbAh2">Paper PDF ↗</a><a href="https://github.com/KjAeRsTuIsK/PairTrace">Code coming soon ↗</a><a href="#overview">Back to top ↑</a></footer>
+ </div>
+</section>
+</main>
+<dialog id="cinema" aria-label="PairTrace video">
+ <div class="dialog-top"><b>PairTrace</b><button class="close" aria-label="Close video">×</button></div>
+ <video controls playsinline preload="none" poster="assets/cover.jpg" src="assets/pairtrace.mp4"></video>
+ <div class="video-links"><a href="assets/transcript.txt" target="_blank" rel="noopener">Read transcript ↗</a><a href="assets/pairtrace.mp4" download="PairTrace.mp4">Download video ↓</a></div>
+</dialog>
+</body>
+</html>

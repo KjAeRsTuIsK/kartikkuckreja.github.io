@@ -1,0 +1,73 @@
+PairTrace
+
+Devil is in the Details: What, Where and Why of Foundation Model-based Synthetic Image Detection
+
+This illustrated teaser uses music and on-screen text. The descriptions below follow the action.
+
+00:00 · The panda
+
+AI made this image of a panda. Could a detector tell? The picture folds into a paper airplane as you send it to a friend. The app compresses the image. It’s still an AI image, so why might a detector miss it now?
+
+00:14 · A shortcut
+
+Imagine a training set where only the real photos are compressed. A detector could get every answer right simply by checking for compression. Then someone shares the panda. Its compressed copy slides into the pile of real photos. The detector’s shortcut has failed.
+
+That’s a thought experiment. In the paper, the researchers deliberately varied the link between compression and the correct label to test this problem.
+
+00:26 · Three questions
+
+A high test score can hide the wrong clue. To find evidence that will hold up on new images, we need to know what mark a generator leaves, where a vision model can read it, and why it gets harder to see.
+
+00:34 · What does a generator leave behind?
+
+Compare a real bird photo with the generated panda. The subject, light, and background all change at once. Which difference matters?
+
+Keep the scene fixed. The encoder turns the bird photo into a compact code. The decoder turns that code back into pixels. We skip the part of generation that invents new content. Now we have a photograph and its reconstruction.
+
+00:48 · The decoder trace
+
+Subtract the original from the reconstruction. An animated relief magnifies the pixel differences. Hidden among those differences is a faint pattern that the paper calls the decoder trace.
+
+Could the pattern just be feathers? Move the pixel differences from the bird onto a sailboat photo. A simple detector can still pick them up. The clue also carries across generators. A detector trained on copies from one autoencoder family recognized copies from four others.
+
+01:07 · Where should we look?
+
+Many detectors read the output of a vision model. Could an earlier layer separate photos from copies more easily? We checked layer by layer. On the graph, each curve represents a different vision model. Across all 13, the trace was clearest in the middle. Some evidence had disappeared by the final layer.
+
+01:22 · Why would a model lose a useful clue?
+
+Both bird images fit the caption “a rainbow lorikeet.” To recognize the same bird, models learn to ignore tiny differences that can give away a copy.
+
+01:29 · Back to the panda
+
+Does compression erase the trace? In a diagram of CLIP’s features, blue points represent photos and coral points represent copies. JPEG compression changes the direction separating the two groups. The old dividing line cuts through both. When the researchers retrained the classifier on JPEG pairs, the dividing line turned too. The score rose from 0.52 to 0.87 AUROC on the JPEG quality 50 test. Some evidence survived.
+
+01:43 · Building PairTrace
+
+The findings guide the detector’s design. Training on matched pairs reduces opportunities to learn shortcuts. PairTrace reads two frozen vision models before the trace fades, at block 14 of CLIP and block 16 of DINOv3. It rescales and combines the features. One reader learns from clean images, while 16 others learn from different edits. PairTrace gives more weight to readers that match an image’s likely processing history.
+
+01:54 · One image is enough at test time
+
+On two selected examples from OpenFake, PairTrace correctly identifies a photograph of an insect as real and the original Recraft v3 panda as AI-generated. The paper airplane sequence illustrated a hypothetical shortcut. The recorded panda prediction is for the original image.
+
+02:00 · Would that hold for new generators?
+
+The study tested images from 91 generators across 10 public datasets. AUROC measures how often a randomly chosen generated image scores above a randomly chosen real photo. PairTrace averaged 97.9% for known decoders and 94.5% for unseen generators on untouched images.
+
+PairTrace matched Community Forensics on mean AUROC with roughly 180 times fewer training samples and 300 times fewer trainable parameters. The reported confidence intervals overlap.
+
+02:15 · After sharing
+
+Across 21 types of processing, PairTrace raised about 62% fewer false alarms on real public photos than a single reader trained on clean inputs. Heavy JPEG compression can still hide generated images.
+
+02:20 · Read the paper
+
+A paper lorikeet perches on an illustrated cover labeled PairTrace. The full title appears with the research team.
+
+Kartik Kuckreja¹, Shan Jia², Athula Balachandran², Abhinav Dhall³, Muhammad Haris Khan¹
+
+1. Mohamed bin Zayed University of Artificial Intelligence
+2. Google
+3. Monash University
+
+Read the paper at https://openreview.net/pdf?id=izreXDbAh2
