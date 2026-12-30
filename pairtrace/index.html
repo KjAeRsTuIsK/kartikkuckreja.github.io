@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#fcfaf4">
+  <meta name="theme-color" content="#f9faf9">
   <title>PairTrace · Devil is in the Details</title>
   <meta name="description" content="Explore how a decoder leaves a faint texture in an AI image, where vision models learn it, and why sharing can make it hard to detect.">
   <meta name="author" content="Kartik Kuckreja, Shan Jia, Athula Balachandran, Abhinav Dhall, Muhammad Haris Khan">
@@ -15,15 +15,16 @@
   <meta name="citation_author" content="Muhammad Haris Khan">
   <meta name="citation_pdf_url" content="https://openreview.net/pdf?id=izreXDbAh2">
   <meta property="og:title" content="Devil is in the Details · PairTrace">
-  <meta property="og:description" content="What gives an AI image away? Try three interactive experiments from the paper.">
+  <meta property="og:description" content="What gives an AI image away? Explore the experiments, results and ablations behind PairTrace.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://kjaerstuisk.github.io/kartikkuckreja.github.io/pairtrace/assets/cover.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="canonical" href="https://kjaerstuisk.github.io/kartikkuckreja.github.io/pairtrace/">
   <link rel="icon" href="assets/bird.webp">
-  <link rel="stylesheet" href="style.css?v=4">
+  <link rel="stylesheet" href="style.css?v=5">
   <script defer src="assets/examples.js"></script>
-  <script defer src="interact.js?v=4"></script>
+  <script defer src="interact.js?v=5"></script>
+  <script defer src="studies.js?v=5"></script>
 </head>
 <body>
 <svg class="symbols" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
@@ -45,6 +46,7 @@
    <a href="#why">Why</a>
    <a href="#method">Method</a>
    <a href="#results">Results</a>
+   <a href="#ablations">Ablations</a>
    <a href="#cite">Cite</a>
   </nav>
   <a class="code" href="https://github.com/KjAeRsTuIsK/PairTrace" target="_blank" rel="noopener" title="Code release coming soon"><svg><use href="#github"/></svg>Code<svg class="mini"><use href="#out"/></svg></a>
@@ -58,16 +60,16 @@
       <span class="subtitle">What, Where and Why of Foundation Model-based Synthetic Image Detection</span>
     </h1>
       <div class="authors">
-        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Kartik_Kuckreja1">Kartik Kuckreja<sup>1</sup></a>
-        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Shan_Jia1">Shan Jia<sup>2</sup></a>
-        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Athula_Balachandran1">Athula Balachandran<sup>2</sup></a>
-        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Abhinav_Dhall3">Abhinav Dhall<sup>3</sup></a>
-        <a target="_blank" rel="noopener" href="https://openreview.net/profile?id=~Muhammad_Haris_Khan3">Muhammad Haris Khan<sup>1</sup></a>
+        <a target="_blank" rel="noopener" href="https://kjaerstuisk.github.io/kartikkuckreja.github.io/">Kartik Kuckreja<sup>1</sup></a>
+        <a target="_blank" rel="noopener" href="https://shanface33.github.io/">Shan Jia<sup>2</sup></a>
+        <a target="_blank" rel="noopener" href="https://www.linkedin.com/in/athulab/">Athula Balachandran<sup>2</sup></a>
+        <a target="_blank" rel="noopener" href="https://sites.google.com/site/dhallabhinav">Abhinav Dhall<sup>3</sup></a>
+        <a target="_blank" rel="noopener" href="https://m-haris-khan.com/">Muhammad Haris Khan<sup>1</sup></a>
       </div>
       <div class="affiliations">
-        <a href="https://mbzuai.ac.ae/"><sup>1</sup>Mohamed bin Zayed University of Artificial Intelligence, AE</a>
-        <a href="https://www.youtube.com/"><sup>2</sup>YouTube (Google), US</a>
-        <a href="https://monash.edu/"><sup>3</sup>Monash University, AU</a>
+        <a href="https://mbzuai.ac.ae/"><sup>1</sup>Mohamed bin Zayed University of Artificial Intelligence</a>
+        <a href="https://www.youtube.com/"><sup>2</sup>YouTube (Google)</a>
+        <a href="https://monash.edu/"><sup>3</sup>Monash University</a>
       </div>
       <div class="actions">
         <a class="btn primary" href="https://openreview.net/pdf?id=izreXDbAh2" target="_blank" rel="noopener"><svg><use href="#document"/></svg>Read paper<svg class="mini"><use href="#out"/></svg></a>
@@ -82,6 +84,10 @@
       <h2 id="what-heading"><em>What</em> gives an AI image away?</h2>
       <p>If every real photo is a JPEG and every AI image is uncompressed, a detector can score perfectly just by spotting compression. What does the generator itself leave behind?</p>
       <p>We reconstruct a photo with a generator’s autoencoder. The scene stays the same, but the decoder leaves a faint texture. We call it the <strong>decoder trace</strong>.</p>
+      <details class="aside"><summary>What if we reverse the JPEG shortcut?</summary>
+        <p>During training, we compressed 95% of photos and 5% of copies at JPEG quality 70. The classifier scored 85.8% AUROC with the same mix at test time. When we swapped the proportions, it fell to <strong>11.2%</strong>, well below chance (50%).</p>
+        <p>The classifier had learned to treat compression as evidence that a photo was real. <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=22">Table 11 <svg aria-hidden="true"><use href="#out"/></svg></a></p>
+      </details>
     </div>
     <figure class="experiment pairs" aria-label="Reconstruction experiment">
       <div class="triptych">
@@ -96,29 +102,71 @@
       <figcaption class="fine" id="diff-note" role="status">Change the scene or decoder to compare pairs. The difference at 4× contrast includes the trace and other reconstruction errors.</figcaption>
     </figure>
   </article>
+  <article id="transfer" class="wrap followup" aria-labelledby="transfer-heading">
+    <div>
+      <h3 id="transfer-heading">Does the trace carry over to a new decoder?</h3>
+      <p>We trained a classifier on pairs from one family of autoencoders, then tested it on pairs from another. If a classifier recognizes a different decoder’s copies, the two decoders must leave some evidence in common.</p>
+      <p>Across five autoencoder families, every cross-family score reached <strong>at least 96.5% AUROC</strong>. Transfer to pairs made with generative adversarial networks (GANs) was weaker.</p>
+      <p class="fine">Rows show the training family. Columns show the test family. Select any score to read the comparison. <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=20">Table 7 <svg aria-hidden="true"><use href="#out"/></svg></a></p>
+    </div>
+    <figure class="chart transfer">
+      <div class="graph-title">Decoder transfer <span>AUROC (%)</span></div>
+      <div class="matrix" id="matrix" role="group" aria-label="Training families in rows, test families in columns. Use arrow keys to move between scores."></div>
+      <figcaption id="cell-note" aria-live="polite" class="fine"></figcaption>
+    </figure>
+  </article>
   <article id="where" class="wrap block" aria-labelledby="where-heading">
     <div class="lesson">
       <h2 id="where-heading"><em>Where</em> is the trace easiest to read?</h2>
       <p>A vision model processes an image in stages called blocks. How much evidence do we miss if we only look at the final output?</p>
-      <p>We trained a classifier at each measured block to tell photos from reconstructions. Across <strong>all 13 models</strong>, the signal was strongest in the middle.</p>
-      <p class="fine">Move the slider to compare two of the models. An AUROC of 0.5 means chance and 1.0 means perfect separation.</p>
+      <p>We trained a classifier at each measured block to tell photos from reconstructions. In <strong>all 13 models</strong>, an intermediate block separated the pairs better than the final one.</p>
+      <p class="fine">Choose a model, then move the slider to its last block. An AUROC of 50% means chance and 100% means perfect separation. <a class="paper-ref" href="https://openreview.net/pdf?id=izreXDbAh2#page=19" target="_blank" rel="noopener">Depth study <svg aria-hidden="true"><use href="#out"/></svg></a></p>
+      <details class="aside"><summary>Which parts of the model carry the trace?</summary>
+        <p>We swapped one component’s output on a real photo for its output on the reconstruction. We repeated this test for 408 components in each model.</p>
+        <p>In CLIP-L, early feed-forward layers build the signal and attention heads in the middle carry it forward. In DINOv3-L, a single early feed-forward layer accounts for most of the signal.</p>
+      </details>
     </div>
     <div class="experiment chart">
-      <div class="graph-title">Photo vs. reconstruction <span>AUROC</span></div>
+      <label class="choice depth-choice">Model <select id="backbone"><option>CLIP-L and DINOv3-L</option></select></label>
+      <div class="graph-title">Photo vs. reconstruction <span>AUROC (%)</span></div>
       <svg id="plot" viewBox="0 0 470 285" role="img" aria-label="CLIP and DINOv3 both separate photos and copies most clearly in the middle blocks"></svg>
-      <div class="values"><b>CLIP-L <output id="clip"></output></b><b>DINOv3-L <output id="dino"></output></b></div>
+      <div class="values"><b><span id="first-model">CLIP-L</span> <output id="clip"></output></b><b id="second-model">DINOv3-L <output id="dino"></output></b></div>
       <label>Block <output id="layer-value"></output><input type="range" id="layer" min="0" max="5" step="1" value="2" aria-label="Select measured block"></label>
     </div>
   </article>
   <article id="why" class="wrap block" aria-labelledby="why-heading">
     <div class="lesson">
-      <h2 id="why-heading"><em>Why</em> do detectors miss it?</h2>
-      <p>A lorikeet is still a lorikeet after reconstruction. As a model learns to recognize the bird, its later blocks learn to ignore the small changes in texture that reveal a copy.</p>
-      <p>Sharing an image can also change the trace. We tested whether a classifier could recover it by learning from pairs compressed at the <strong>same JPEG quality</strong>.</p>
-      <p class="fine">Try lowering the quality from 50 to 10. At that point even retraining barely helps.</p>
+      <h2 id="why-heading"><em>Why</em> does the trace fade?</h2>
+      <p>A lorikeet is still a lorikeet after reconstruction. Recognizing the bird means ignoring some changes in texture. Could the same parts of a model that help it match an image to its caption also hide the trace?</p>
+      <p>In a separate test, we removed late components of CLIP-L that suppress the trace. Detection improved, but the model became <strong>less likely to rank the correct caption in its top five</strong>.</p>
+      <p class="fine">Vary how many components we remove. The chart shows changes from the intact model in percentage points. <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=21">Table 9 <svg aria-hidden="true"><use href="#out"/></svg></a></p>
+      <details class="aside"><summary>Why does the starting score differ?</summary>
+        <p>For this intervention we used a classifier fitted on whitened features from 160 pairs. Its starting score differs from the layer comparison above. We measured caption retrieval separately on 400 generated images.</p>
+        <p>Removing 16 randomly selected components left detection between 78.3% and 82.1% in three trials. Removing the 16 strongest suppressors instead raised it to 86.5%.</p>
+      </details>
+    </div>
+    <figure class="experiment chart removal">
+      <div class="graph-title">Two tasks, one model <span>CLIP-L · Block 24</span></div>
+      <svg id="tradeoff" viewBox="0 0 450 185" role="img" aria-label="Removing up to 32 components improves detection by 8.4 points and lowers top-five retrieval by 7.7 points."></svg>
+      <div class="readings" aria-live="polite">
+        <div>Detection AUROC<strong id="read-auroc"></strong></div>
+        <div>Top-5 retrieval<strong id="read-recall"></strong></div>
+      </div>
+      <div class="number-choice"><span>Components removed</span>
+        <div class="switch" role="group" aria-label="Number of components removed">
+          <button data-cut="0" aria-pressed="false">0</button><button data-cut="1" aria-pressed="false">8</button><button data-cut="2" aria-pressed="false">16</button><button data-cut="3" aria-pressed="true">32</button>
+        </div>
+      </div>
+    </figure>
+  </article>
+  <article id="compression" class="wrap followup" aria-labelledby="compression-heading">
+    <div class="lesson">
+      <h3 id="compression-heading">What survives sharing?</h3>
+      <p>A detector that works on the original file may miss the same image after it has been shared. We compress both photos and reconstructions, then test whether retraining at the <strong>same JPEG quality</strong> recovers the signal.</p>
+      <p class="fine">At quality 50, retraining raises AUROC from 52.1% to 87.1%. Try lowering the quality to 10. Even retraining barely helps there. <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=22">Table 10 <svg aria-hidden="true"><use href="#out"/></svg></a></p>
     </div>
     <div class="experiment chart">
-      <div class="graph-title">JPEG compression <span>CLIP-L · AUROC</span></div>
+      <div class="graph-title">JPEG compression <span>CLIP-L · AUROC (%)</span></div>
       <div class="barset" aria-live="polite">
         <div>Trained on untouched pairs <b id="plain"></b></div><div class="track"><i></i></div>
         <div>Retrained at this quality <b id="refit"></b></div><div class="track"><i></i></div>
@@ -132,9 +180,9 @@
 <section id="method" class="wrap block method">
   <div>
     <h2>How <em>PairTrace</em> works</h2>
-    <p>Each finding guides one choice in our detector. We train on pairs, then test on a single image.</p>
+    <p>PairTrace learns from photos and their copies. At test time it needs a single image.</p>
     <ol>
-      <li><strong>Keep the scene fixed.</strong> Pair each photo with reconstructions and light regenerations of that photo.</li>
+      <li><strong>Keep the scene fixed.</strong> Use 21 autoencoders to pair photos with reconstructions. Include lightly regenerated versions of the same scenes.</li>
       <li><strong>Read the middle layers.</strong> Take features from block 14 of CLIP-L and block 16 of DINOv3-L. Both models stay frozen. We whiten the features using statistics from real photos and combine them.</li>
       <li><strong>Account for edits.</strong> Train one classifier on untouched pairs and 16 on different types of processing. A gate estimates how the image was processed and weights the classifiers’ scores.</li>
     </ol>
@@ -156,7 +204,7 @@
         </dl>
       </div>
     </figcaption>
-    <p class="fine">Recorded predictions on selected examples. Scores above the 3.24 threshold indicate AI generation.</p>
+    <p class="fine">Recorded predictions on six examples. A score above 3.24 indicates AI generation. The score is not a probability.</p>
   </figure>
 </section>
 
@@ -164,31 +212,114 @@
  <div class="results-title">
   <div>
    <h2>Detection <em>results</em></h2>
-   <p>We tested PairTrace on images from 91 generators across 10 public datasets.</p>
+   <p>We tested untouched images from 91 generators across 10 datasets.</p>
   </div>
   <div class="switch" role="group" aria-label="Generator group"><button aria-pressed="true" data-group="1">Unseen generators</button><button aria-pressed="false" data-group="0">Known decoders</button></div>
  </div>
- <div class="tablewrap">
+ <div class="tablewrap" id="benchmark">
   <table><caption class="sr">Mean scores in percent, trainable parameters and training images</caption>
-   <thead><tr><th>Detector</th><th>AUROC ↑</th><th>F1 ↑</th><th>Training images</th><th>Trained parameters</th></tr></thead>
+   <thead><tr><th>Detector</th><th>AUROC (%) ↑</th><th>F1 (%) ↑</th><th>Training images</th><th>Trained parameters</th></tr></thead>
    <tbody>
-    <tr><th>PairTrace</th><td>94.5</td><td>83.4</td><td>30k</td><td>70k</td></tr>
-    <tr><th>Community Forensics</th><td>93.2</td><td>83.0</td><td>5.4M</td><td>22M</td></tr>
-    <tr><th>DDA</th><td>90.1</td><td>79.1</td><td>236k</td><td>3.1M</td></tr>
-    <tr><th>Effort</th><td>89.6</td><td>74.7</td><td>≈324k</td><td>190k</td></tr>
+    <tr data-known="97.9/84.5" data-unseen="94.5/83.4"><th scope="row">PairTrace</th><td>94.5</td><td>83.4</td><td>30k</td><td>70k</td></tr>
+    <tr data-known="96.7/88.2" data-unseen="93.2/83.0"><th scope="row">Community Forensics</th><td>93.2</td><td>83.0</td><td>5.4M</td><td>22M</td></tr>
+    <tr data-known="95.8/88.0" data-unseen="90.1/79.1"><th scope="row">DDA</th><td>90.1</td><td>79.1</td><td>236k</td><td>3.1M</td></tr>
+    <tr data-known="90.5/82.9" data-unseen="89.6/74.7"><th scope="row">Effort</th><td>89.6</td><td>74.7</td><td>≈324k</td><td>190k</td></tr>
+    <tr data-known="81.9/60.6" data-unseen="85.9/52.1" hidden><th scope="row">NPR</th><td>85.9</td><td>52.1</td><td>144k</td><td>1.4M</td></tr>
+    <tr data-known="87.0/79.9" data-unseen="82.4/62.1" hidden><th scope="row">SAFE</th><td>82.4</td><td>62.1</td><td>144k</td><td>1.4M</td></tr>
+    <tr data-known="88.4/76.7" data-unseen="78.6/61.5" hidden><th scope="row">Co-SPY</th><td>78.6</td><td>61.5</td><td>236k</td><td>1.44M</td></tr>
+    <tr data-known="94.0/85.8" data-unseen="77.1/62.7" hidden><th scope="row">B-Free</th><td>77.1</td><td>62.7</td><td>361k</td><td>86.5M</td></tr>
+    <tr data-known="72.1/53.3" data-unseen="66.3/42.8" hidden><th scope="row">C2P-CLIP</th><td>66.3</td><td>42.8</td><td>144k</td><td>0.89M</td></tr>
+    <tr data-known="73.2/54.5" data-unseen="65.2/44.8" hidden><th scope="row">RINE</th><td>65.2</td><td>44.8</td><td>144k</td><td>6.3M</td></tr>
+    <tr data-known="60.1/33.0" data-unseen="66.7/37.8" hidden><th scope="row">RIGID</th><td>66.7</td><td>37.8</td><td>0</td><td>0</td></tr>
+    <tr data-known="61.8/23.9" data-unseen="55.6/25.2" hidden><th scope="row">UnivFD</th><td>55.6</td><td>25.2</td><td>720k</td><td>0.8k</td></tr>
    </tbody>
   </table>
  </div>
- <p class="fine" id="group-note" role="status"></p>
- <details class="mobile-training"><summary>Compare training costs</summary>
-   <p>PairTrace trained 70,000 parameters on about 30,000 images. Community Forensics trained 22 million on 5.4 million images, DDA trained 3.1 million on 236,000 images, and Effort trained 190,000 on roughly 324,000 images.</p>
+ <div class="benchmark-caption">
+  <p class="fine" id="group-note" role="status"></p>
+  <button id="more-detectors" aria-expanded="false" aria-controls="benchmark" class="plain">Show all 12 detectors</button>
+ </div>
+ <details class="aside">
+  <summary>How were scores and training costs measured?</summary>
+  <p>AUROC measures how often a generated image ranks above a real photo. F1 balances precision and recall. For each detector, we fixed the threshold at a 5% false alarm rate on the same held-out photos. We report means across generators in percent. <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=7">Table 1 <svg aria-hidden="true"><use href="#out"/></svg></a> and <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=8">Table 2 <svg aria-hidden="true"><use href="#out"/></svg></a></p>
+  <p>PairTrace trains 69,649 parameters on roughly 30,000 images, including reconstructions and shallow regenerations. Community Forensics trains 22 million parameters on 5.4 million images. Counts exclude frozen weights.</p>
+  <p id="intervals"></p>
  </details>
- <div class="trade"><div><h3>False alarms after processing</h3><p>Across 21 processing tests, a classifier trained on untouched images flagged 41.0% of real photos as AI. PairTrace brought that down to 15.5%, or <strong>62% fewer false alarms</strong>.</p><small>Compression still hides some fakes. At JPEG quality 50, PairTrace detected just 14.5% of the generated images on public datasets.</small></div>
+ <div class="trade"><div><h3>False alarms after processing</h3><p>Across 21 processing tests, a classifier trained on untouched images flagged 41.0% of real photos as AI. PairTrace brought that down to 15.5%, or <strong>62% fewer false alarms</strong>.</p></div>
    <figure class="rates" aria-label="False positive rate for real photos">
      <div>Unedited training pairs only <b>41.0%</b></div><div class="rate"><i style="width:41%"></i></div>
      <div>PairTrace <b>15.5%</b></div><div class="rate"><i style="width:15.5%"></i></div>
    </figure>
  </div>
+ <div class="trade processing">
+   <div>
+     <h3>Which edits hide generated images?</h3>
+     <p>We applied the same edit to real and generated images from eight public datasets. A detector can flag very few real photos and still miss most generated images.</p>
+     <p>At JPEG quality 50, PairTrace catches only <strong>14.5%</strong> of generated images. With 2× super-resolution it catches <strong>79.3%</strong>, but it also flags more real photos.</p>
+     <p class="fine">Change the edit to see both sides of the trade-off. <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=28">Table 18 <svg aria-hidden="true"><use href="#out"/></svg></a></p>
+   </div>
+   <div class="chart processing-chart">
+     <label class="choice">Image edit <select id="edit"></select></label>
+     <table class="score-table">
+       <caption class="sr">Performance on processed images, percent</caption>
+       <thead><tr><th scope="col">Detector</th><th scope="col">AUROC ↑</th><th scope="col">Fakes<br>caught ↑</th><th scope="col">Photos<br>flagged ↓</th></tr></thead>
+       <tbody id="edited-scores" aria-live="polite"></tbody>
+     </table>
+     <p class="fine">The baseline uses only the classifier trained on untouched pairs. Here we test fully generated images. The earlier JPEG experiment used reconstructions.</p>
+   </div>
+ </div>
+</section>
+
+<section class="wrap block" id="ablations" aria-labelledby="ablation-heading">
+  <h2 id="ablation-heading">Ablation <em>studies</em></h2>
+  <p class="intro">What happens if we use just one vision model, change layers or break the pairing between photos and copies? The reference is a single classifier trained on untouched pairs. Full PairTrace adds 16 processing specialists and a gate that combines their scores.</p>
+  <div class="ablation-controls">
+    <label class="choice">Compare <select id="variant-set">
+      <option value="key">Key ablations</option>
+      <option value="heads">Classifiers and processing</option>
+      <option value="read">Features and layers</option>
+      <option value="pairs">Photo pairs and decoders</option>
+      <option value="other">Other settings</option>
+      <option value="all">All 28 configurations</option>
+    </select></label>
+    <label class="choice">Test set <select id="ablation-set">
+      <option value="4">48 unseen generators</option>
+      <option value="2">37 unseen with latent decoders</option>
+      <option value="0">43 with known decoders</option>
+    </select></label>
+    <div class="switch" role="group" aria-label="Ablation metric"><button data-metric="0" aria-pressed="true">AUROC</button><button data-metric="1" aria-pressed="false">F1</button></div>
+  </div>
+  <table class="ablation-table">
+    <caption class="sr" id="ablation-caption"></caption>
+    <thead><tr><th scope="col">Configuration</th><th scope="col" id="metric-label">AUROC (%)</th><th scope="col">Change <span>from baseline</span> (pts)</th></tr></thead>
+    <tbody id="ablation-rows"></tbody>
+  </table>
+  <div class="ablation-foot"><p id="insight" role="status"></p><a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=27">Table 17 <svg aria-hidden="true"><use href="#out"/></svg></a></div>
+
+  <div class="adapt followup">
+    <div>
+      <h3>Can we adapt to new generators?</h3>
+      <p>PairTrace struggled with three GANs. We added examples from each one, matched them with an equal number of real photos and refitted only the classifier for untouched images.</p>
+      <p>With 100 examples per GAN, AUROC on the new generators rose from <strong>88.5% to 99.7%</strong>. The update took 4.4 minutes. Refitting the entire detector took 36.3 minutes and reached 99.9%.</p>
+      <p class="fine">We extracted features on one MI210 GPU and fitted the classifiers on eight CPU threads. <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=28">Table 19 <svg aria-hidden="true"><use href="#out"/></svg></a></p>
+    </div>
+    <div class="chart adaptation">
+      <div class="graph-title">Adding three GANs <span>AUROC (%)</span></div>
+      <table class="score-table">
+        <caption class="sr">AUROC after refitting one classifier with additional generated examples per GAN</caption>
+        <thead><tr><th>Examples<br>per GAN</th><th>3 new<br>GANs</th><th>12 other<br>GANs</th><th>Time<br>(min)</th></tr></thead>
+        <tbody>
+         <tr><th scope="row">None</th><td>88.5</td><td>94.8</td><td>—</td></tr>
+         <tr><th scope="row">25</th><td>98.2</td><td>95.7</td><td>4.2</td></tr>
+         <tr class="selected"><th scope="row">100</th><td>99.7</td><td>95.9</td><td>4.4</td></tr>
+         <tr><th scope="row">400</th><td>99.9</td><td>95.6</td><td>5.6</td></tr>
+        </tbody>
+      </table>
+      <details class="aside"><summary>Can we adapt to a new edit too?</summary>
+        <p>Adding a classifier for Gaussian blur and refitting the gate took 2.9 minutes. At strong blur (σ = 2), false alarms fell from 44.5% to 18.8% and AUROC rose from 76.3% to 87.7%. At milder blur (σ = 1), false alarms increased from 19.2% to 24.0%. <a class="paper-ref" target="_blank" rel="noopener" href="https://openreview.net/pdf?id=izreXDbAh2#page=28">Table 20 <svg aria-hidden="true"><use href="#out"/></svg></a></p>
+      </details>
+    </div>
+  </div>
 </section>
 <section id="cite">
  <div class="wrap block">

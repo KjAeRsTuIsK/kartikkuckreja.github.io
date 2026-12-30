@@ -41,7 +41,7 @@ if(!reduced.matches && 'IntersectionObserver' in window){
       reveal.unobserve(target);
     });
   },{threshold:.24});
-  $$('h2,#plot,.barset,.rates').forEach(node=>reveal.observe(node));
+  $$('h2,#plot,#tradeoff,.barset,.rates').forEach(node=>reveal.observe(node));
 }
 function refresh(node){
   if(reduced.matches || !node.animate)return;
@@ -117,21 +117,39 @@ $('#decoder').onchange=compare;
 $('#subject').onchange=compare;
 compare();
 
-// The six points are the measured layers of the paper's depth sweep.
-// The detector's chosen read blocks are described separately under Method.
-const blocks=[7,11,13,17,21,24];
-const reads=[[.981,.998,.999,.997,.970,.930],[.855,.981,.983,.974,.928,.818]];
-const plot=$('#plot'),layer=$('#layer');
-const x=i=>52+393*(blocks[i]-7)/17;
-const y=v=>242-425*(v-.5);
+// Layer probes. The paired view shows six shared measurements from the study.
+// The additional networks use all measured blocks from the depth sweep (Fig. 10).
+const pairedBlocks=[7,11,13,17,21,24];
+const pairedReads=[[.981,.998,.999,.997,.970,.930],[.855,.981,.983,.974,.928,.818]];
+const depthRuns=[
+  ["CLIP B/16", 0.644679, 0.696062, 0.788717, 0.918816, 0.980227, 0.994947, 0.998541, 0.997692, 0.995073, 0.978126, 0.955325, 0.923053],
+  ["CLIP B/32", 0.563983, 0.660097, 0.66649, 0.88675, 0.986951, 0.988023, 0.985081, 0.97859, 0.963694, 0.903313, 0.847985, 0.843898],
+  ["CLIP L/14 · 336 px", 0.592898, 0.687569, 0.692979, 0.761945, 0.837395, 0.951821, 0.97771, 0.99469, 0.998808, 0.997719, 0.997798, 0.99843, 0.998948, 0.998723, 0.997754, 0.99762, 0.994554, 0.993422, 0.980823, 0.960123, 0.944194, 0.928433, 0.895845, 0.882685],
+  ["CLIP L/14 · LAION", 0.554447, 0.62792, 0.662286, 0.833979, 0.964054, 0.983411, 0.993783, 0.9988, 0.998853, 0.998844, 0.999314, 0.999256, 0.998935, 0.998261, 0.998294, 0.99758, 0.997657, 0.996296, 0.994633, 0.994298, 0.991166, 0.983142, 0.967493, 0.946245],
+  ["DINOv2 L/14", 0.520598, 0.577221, 0.563632, 0.61467, 0.741666, 0.783407, 0.784267, 0.760547, 0.796398, 0.886206, 0.926056, 0.932897, 0.911639, 0.921363, 0.931264, 0.911133, 0.908556, 0.871251, 0.85775, 0.815487, 0.789097, 0.761993, 0.652899, 0.583104],
+  ["DINOv2 B/14", 0.601301, 0.656476, 0.687217, 0.784577, 0.8825, 0.891979, 0.830227, 0.804474, 0.816034, 0.766033, 0.67448, 0.590705],
+  ["DINO B/16", 0.490063, 0.568407, 0.626074, 0.662286, 0.695672, 0.678061, 0.660694, 0.637926, 0.631608, 0.625537, 0.606844, 0.587578],
+  ["SigLIP2 B/16", 0.756136, 0.857727, 0.921503, 0.911826, 0.861818, 0.803051, 0.729444, 0.672503, 0.666492, 0.637228, 0.623151, 0.606529],
+  ["DeiT B/16", 0.509818, 0.5934, 0.624662, 0.673616, 0.716161, 0.737688, 0.711953, 0.686444, 0.650145, 0.640503, 0.614141, 0.597331],
+  ["MAE B/16", 0.612844, 0.672104, 0.737489, 0.819207, 0.85615, 0.855148, 0.872597, 0.842818, 0.799513, 0.778771, 0.747154, 0.712148],
+  ["ViT B/16 · IN-21k", 0.530648, 0.645176, 0.691479, 0.803744, 0.859158, 0.852888, 0.849173, 0.808612, 0.815827, 0.794184, 0.756402, 0.679915]
+];
+const plot=$('#plot'),layer=$('#layer'),backbone=$('#backbone');
+depthRuns.forEach(([name])=>backbone.add(new Option(name)));
+let blocks=pairedBlocks,reads=pairedReads;
+const x=i=>52+393*(blocks[i]-blocks[0])/(blocks.at(-1)-blocks[0]);
+const y=v=>232-405*(v-.5);
 // Draw the observations once and move only the selected block and points.
 function buildPlot(){
   let svg='<rect class="pointer" x="-12" y="8" width="24" height="234" rx="4" fill="#e4efe9"/>';
   for(let j=5;j<=10;j++){
     const v=j/10;
-    svg+='<path d="M47 '+y(v)+'H455" stroke="#d4dfdc" stroke-width="1"/><text x="8" y="'+(y(v)+5)+'">'+v.toFixed(1)+'</text>';
+    svg+='<path d="M47 '+y(v)+'H455" stroke="#d4dfdc" stroke-width="1"/><text x="8" y="'+(y(v)+5)+'">'+Math.round(v*100)+'</text>';
   }
-  blocks.forEach((b,k)=>svg+='<text class="tick" x="'+x(k)+'" y="270" text-anchor="middle">'+b+'</text>');
+  blocks.forEach((b,k)=>{
+    const tick=blocks.length===24 && k!==0 && b%4!==0 ? '' : b;
+    svg+='<text class="tick" x="'+x(k)+'" y="270" text-anchor="middle">'+tick+'</text>';
+  });
   reads.forEach((vals,j)=>{
     const color=j?'var(--teal)':'var(--rust)';
     svg+='<g class="series" fill="'+color+'"><polyline fill="none" stroke-width="3" stroke="'+color+'" points="'+vals.map((v,k)=>x(k)+','+y(v)).join(' ')+'"/>';
@@ -140,12 +158,27 @@ function buildPlot(){
   });
   plot.innerHTML=svg;
 }
+backbone.onchange=()=>{
+  const single=backbone.selectedIndex>0;
+  const [name,...scores]=single?depthRuns[backbone.selectedIndex-1]:['CLIP-L'];
+  blocks=single?scores.map((_,i)=>i+1):pairedBlocks;
+  reads=single?[scores]:pairedReads;
+  layer.max=blocks.length-1;
+  layer.value=single?scores.indexOf(Math.max(...scores)):2;
+  text('#first-model',name);
+  $('#second-model').hidden=single;
+  plot.setAttribute('aria-label',single?name+' reconstruction AUROC by block, highest at block '+blocks[layer.value]:'CLIP-L and DINOv3-L reconstruction AUROC by block');
+  buildPlot();
+  drawLayer();
+  refresh(plot);
+};
 buildPlot();
 function drawLayer(){
   const i=Number(layer.value);
-  text('#layer-value',blocks[i]+' of 24');
-  layer.setAttribute('aria-valuetext','Block '+blocks[i]+' of 24');
-  text('#clip',reads[0][i].toFixed(3));text('#dino',reads[1][i].toFixed(3));
+  text('#layer-value',blocks[i]+' of '+blocks.at(-1));
+  layer.setAttribute('aria-valuetext','Block '+blocks[i]+' of '+blocks.at(-1));
+  text('#clip',(100*reads[0][i]).toFixed(1)+'%');
+  if(reads[1])text('#dino',(100*reads[1][i]).toFixed(1)+'%');
   $('#plot .pointer').style.transform='translateX('+x(i)+'px)';
   $$('#plot .tick').forEach((label,k)=>label.setAttribute('font-weight',i===k?800:500));
   $$('#plot circle').forEach((point,k)=>point.setAttribute('r',k%blocks.length===i?7:4));
@@ -158,29 +191,47 @@ plot.onpointerdown=e=>{
 layer.oninput=drawLayer;drawLayer();
 
 // Tabulated CLIP-L scores, first using the untouched fit and then the refitted direction.
-const jpeg=[[10,.52,.55],[20,.53,.63],[30,.59,.74],[50,.52,.87],[60,.68,.90],[80,.61,.89],[90,.80,.94],['Untouched',.99,.99]];
+const jpeg=[[10,.524,.552],[20,.533,.630],[30,.59,.74],[50,.521,.871],[60,.68,.90],[80,.61,.89],[90,.80,.94],['Untouched',.99,.99]];
 const quality=$('#quality');
 quality.oninput=()=>{
   const [setting,original,retrained]=jpeg[quality.value];
   text('#quality-value',setting);quality.setAttribute('aria-valuetext',setting);
   [original,retrained].forEach((score,i)=>{
-    text(i?'#refit':'#plain',score.toFixed(2));
+    text(i?'#refit':'#plain',(100*score).toFixed(1)+'%');
     $$('.track i')[i].style.width=score*100+'%';
   });
-  text('#jpeg-note',setting==='Untouched'?'Both use the same untouched pairs.':setting===10?'Both scores are close to chance (0.50).':'Retraining improves AUROC by '+(retrained-original).toFixed(2)+'. Lower JPEG quality means stronger compression.');
+  text('#jpeg-note',setting==='Untouched'?'Both use the same untouched pairs.':setting===10?'Both scores are close to chance (50%).':'Retraining improves AUROC by '+(100*(retrained-original)).toFixed(1)+' points. Lower quality means stronger compression.');
 };
 quality.oninput();
 
-const results=[[[97.9,84.5],[96.7,88.2],[95.8,88.0],[90.5,82.9]],[[94.5,83.4],[93.2,83.0],[90.1,79.1],[89.6,74.7]]];
-$$('[data-group]').forEach(b=>b.onclick=()=>{
-  const s=Number(b.dataset.group);
-  const changed=b.getAttribute('aria-pressed')!=='true';
-  $$('[data-group]').forEach(n=>n.setAttribute('aria-pressed',b===n));
-  $$('tbody tr').forEach((r,i)=>results[s][i].forEach((v,j)=>r.cells[j+1].textContent=v.toFixed(1)));
-  if(changed)$$('tbody td:nth-child(2),tbody td:nth-child(3)').forEach(refresh);
-  text('#group-note',(s?'These 48 generators were absent from the compared detectors’ training lists and our decoder bank.':'These 43 generators use a decoder represented in our training pairs.')+' AUROC measures how often a generated image ranks above a photo. F1 balances precision and recall at a fixed threshold. Both are averages in percent. Training counts are approximate.');
-});
-$('[data-group="1"]').click();
+// The headline comparison includes all 48 unseen generators (Table 2).
+function benchmark(button){
+  const unseen=button.dataset.group==='1';
+  const changed=button.getAttribute('aria-pressed')!=='true';
+  $$('[data-group]').forEach(b=>b.setAttribute('aria-pressed',button===b));
+  $$('#benchmark tbody tr').forEach(row=>{
+    const scores=unseen?row.dataset.unseen:row.dataset.known;
+    scores.split('/').forEach((score,i)=>row.cells[i+1].textContent=score);
+  });
+  if(changed)refresh($('#benchmark tbody'));
+  text('#group-note',unseen
+    ?'All 48 unseen generators were absent from the detectors’ training lists and our decoder bank. PairTrace achieved 94.5% mean AUROC and 83.4% F1.'
+    :'These 43 generators use decoders represented in our training pairs. PairTrace has the highest mean AUROC. Community Forensics has the highest F1.');
+  text('#intervals',unseen
+    ?'The 95% bootstrap intervals for mean AUROC overlap on unseen generators. PairTrace spans 92.4–96.3% and Community Forensics spans 91.1–95.0% (Table 16).'
+    :'The 95% bootstrap intervals for mean AUROC overlap on known decoders. PairTrace spans 96.9–98.8% and Community Forensics spans 94.0–98.6% (Table 15).');
+}
+$$('[data-group]').forEach(button=>button.onclick=()=>benchmark(button));
+benchmark($('[data-group="1"]'));
+$('#more-detectors').onclick=e=>{
+  const button=e.currentTarget;
+  const open=button.getAttribute('aria-expanded')!=='true';
+  $$('#benchmark tbody tr').slice(4).forEach(row=>row.hidden=!open);
+  button.setAttribute('aria-expanded',open);
+  button.textContent=open?'Show fewer detectors':'Show all 12 detectors';
+  if(!open && button.getBoundingClientRect().top<80)$('#results').scrollIntoView();
+};
+
 $('#bib').onclick=async()=>{
   const code=$('#citation');
   try{
