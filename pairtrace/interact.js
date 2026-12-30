@@ -15,11 +15,13 @@ document.addEventListener('keydown',e=>{
 });
 const links=$$('nav a');
 const sections=links.map(a=>$(a.hash));
+let active=-1;
 function locate() {
-  $('header').classList.toggle('scrolled',scrollY>16);
   let current=0;
   sections.forEach((s,i)=>{if(s.getBoundingClientRect().top<=innerHeight*.32)current=i});
   if(innerHeight+scrollY>=document.documentElement.scrollHeight-3)current=links.length-1;
+  if(current===active)return;
+  active=current;
   links.forEach((link,i)=>{
     if(i===current)link.setAttribute('aria-current','location');
     else link.removeAttribute('aria-current');
@@ -29,11 +31,29 @@ window.addEventListener('scroll',locate,{passive:true});
 window.addEventListener('resize',locate);
 locate();
 
+// Only animate the marks once, leaving all the text and controls in place.
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+if(!reduced.matches && 'IntersectionObserver' in window){
+  const reveal=new IntersectionObserver(entries=>{
+    entries.forEach(({target,isIntersecting})=>{
+      if(!isIntersecting)return;
+      target.classList.add('draw');
+      reveal.unobserve(target);
+    });
+  },{threshold:.24});
+  $$('h2,#plot,.barset,.rates').forEach(node=>reveal.observe(node));
+}
+function refresh(node){
+  if(reduced.matches || !node.animate)return;
+  node.animate([{opacity:.45},{opacity:1}],{duration:245,easing:'ease-out'});
+}
+
 // Read the original recorded scores, one image at a time.
 let specimen=0;
 function showExample(delta){
   specimen=(specimen+delta+examples.length)%examples.length;
   const item=examples[specimen];
+  $('#sample').onload=()=>refresh($('#sample'));
   $('#sample').src=item.src;
   $('#sample').alt=item.desc;
   text('#count','Example '+(specimen+1)+' of '+examples.length);
@@ -41,6 +61,7 @@ function showExample(delta){
   text('#truth',item.real?'Real photograph':'AI-generated');
   text('#prediction',item.prediction?'AI-generated':'Real photograph');
   text('#score',item.score.toFixed(2));
+  refresh($('.predictions dl'));
 }
 $('#previous').onclick=()=>showExample(-1);
 $('#another').onclick=()=>showExample(1);
@@ -50,26 +71,6 @@ $('#watch').onclick=()=>{cinema.showModal();movie.play().catch(()=>{/* Native pl
 $('#cinema .close').onclick=()=>cinema.close();
 cinema.addEventListener('click',e=>{if(e.target===cinema)cinema.close()});
 cinema.onclose=()=>{movie.pause();focus($('#watch'))};
-
-// Experiments use native controls and keyboard-navigable tabs.
-const tabs=$$('[role=tab]');
-function selectTab(button,move=false) {
-  tabs.forEach(tab=>{
-    const on=tab===button;
-    tab.setAttribute('aria-selected',on);tab.tabIndex=on?0:-1;
-    document.getElementById(tab.getAttribute('aria-controls')).hidden=!on;
-  });
-  focus(button);
-  if(move)$('.steps').scrollIntoView({block:'start'});
-}
-tabs.forEach((button,i)=>{
-  button.onclick=()=>selectTab(button);
-  button.onkeydown=e=>{
-    const index={ArrowRight:(i+1)%3,ArrowLeft:(i+2)%3,Home:0,End:2}[e.key];
-    if(index!==undefined){e.preventDefault();selectTab(tabs[index])}
-  };
-});
-$$('.onward').forEach(b=>b.onclick=()=>selectTab($('#tab-'+b.dataset.next),true));
 
 // Display the matched pair and its signed, contrast-enhanced residual together.
 const photo=$('#photo'), copy=$('#rebuilt'), diff=$('#diff');
@@ -103,6 +104,7 @@ async function compare() {
     copy.alt=decoderName+' reconstruction of the '+name;
     text('#diff-note',explanation);
     $('.triptych').hidden=false;
+    if(ticket>1)refresh($('.triptych'));
   } catch {
     if(ticket!==generation)return;
     $('.triptych').hidden=true;
@@ -122,26 +124,34 @@ const reads=[[.981,.998,.999,.997,.970,.930],[.855,.981,.983,.974,.928,.818]];
 const plot=$('#plot'),layer=$('#layer');
 const x=i=>52+393*(blocks[i]-7)/17;
 const y=v=>242-425*(v-.5);
-function drawLayer() {
-  const i=Number(layer.value);
-  text('#layer-value',blocks[i]+' of 24');
-  layer.setAttribute('aria-valuetext','Block '+blocks[i]+' of 24');
-  text('#clip',reads[0][i].toFixed(3));text('#dino',reads[1][i].toFixed(3));
-  let svg='<rect x="'+(x(i)-12)+'" y="8" width="24" height="234" fill="#e7eee9"/>';
+// Draw the observations once and move only the selected block and points.
+function buildPlot(){
+  let svg='<rect class="pointer" x="-12" y="8" width="24" height="234" rx="4" fill="#e4efe9"/>';
   for(let j=5;j<=10;j++){
     const v=j/10;
     svg+='<path d="M47 '+y(v)+'H455" stroke="#d4dfdc" stroke-width="1"/><text x="8" y="'+(y(v)+5)+'">'+v.toFixed(1)+'</text>';
   }
-  blocks.forEach((b,k)=>svg+='<text x="'+x(k)+'" y="270" text-anchor="middle" font-weight="'+(k===i?800:500)+'">'+b+'</text>');
+  blocks.forEach((b,k)=>svg+='<text class="tick" x="'+x(k)+'" y="270" text-anchor="middle">'+b+'</text>');
   reads.forEach((vals,j)=>{
-    const color=j?'#3d688e':'#a94d38';
-    svg+='<polyline fill="none" stroke-width="3" stroke="'+color+'" points="'+vals.map((v,k)=>x(k)+','+y(v)).join(' ')+'"/>';
-    vals.forEach((v,k)=>svg+='<circle cx="'+x(k)+'" cy="'+y(v)+'" r="'+(i===k?7:4)+'" fill="'+color+'" stroke="white"/>');
+    const color=j?'var(--teal)':'var(--rust)';
+    svg+='<g class="series" fill="'+color+'"><polyline fill="none" stroke-width="3" stroke="'+color+'" points="'+vals.map((v,k)=>x(k)+','+y(v)).join(' ')+'"/>';
+    vals.forEach((v,k)=>svg+='<circle cx="'+x(k)+'" cy="'+y(v)+'" r="4" stroke="#fffefb"/>');
+    svg+='</g>';
   });
   plot.innerHTML=svg;
 }
+buildPlot();
+function drawLayer(){
+  const i=Number(layer.value);
+  text('#layer-value',blocks[i]+' of 24');
+  layer.setAttribute('aria-valuetext','Block '+blocks[i]+' of 24');
+  text('#clip',reads[0][i].toFixed(3));text('#dino',reads[1][i].toFixed(3));
+  $('#plot .pointer').style.transform='translateX('+x(i)+'px)';
+  $$('#plot .tick').forEach((label,k)=>label.setAttribute('font-weight',i===k?800:500));
+  $$('#plot circle').forEach((point,k)=>point.setAttribute('r',k%blocks.length===i?7:4));
+}
 plot.onpointerdown=e=>{
-  const rect=plot.getBoundingClientRect(),px=470*(e.clientX-rect.left)/rect.width;
+  const px=new DOMPoint(e.clientX,e.clientY).matrixTransform(plot.getScreenCTM().inverse()).x;
   layer.value=blocks.reduce((pick,b,k)=>Math.abs(px-x(k))<Math.abs(px-x(pick))?k:pick,0);
   drawLayer();
 };
@@ -164,8 +174,10 @@ quality.oninput();
 const results=[[[97.9,84.5],[96.7,88.2],[95.8,88.0],[90.5,82.9]],[[94.5,83.4],[93.2,83.0],[90.1,79.1],[89.6,74.7]]];
 $$('[data-group]').forEach(b=>b.onclick=()=>{
   const s=Number(b.dataset.group);
+  const changed=b.getAttribute('aria-pressed')!=='true';
   $$('[data-group]').forEach(n=>n.setAttribute('aria-pressed',b===n));
   $$('tbody tr').forEach((r,i)=>results[s][i].forEach((v,j)=>r.cells[j+1].textContent=v.toFixed(1)));
+  if(changed)$$('tbody td:nth-child(2),tbody td:nth-child(3)').forEach(refresh);
   text('#group-note',(s?'These 48 generators were absent from the compared detectors’ training lists and our decoder bank.':'These 43 generators use a decoder represented in our training pairs.')+' AUROC measures how often a generated image ranks above a photo. F1 balances precision and recall at a fixed threshold. Both are averages in percent. Training counts are approximate.');
 });
 $('[data-group="1"]').click();
@@ -179,42 +191,5 @@ $('#bib').onclick=async()=>{
     const range=document.createRange();range.selectNodeContents(code);
     const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
     text('#copy-note','Citation selected. Use your browser’s Copy command.');
-  }
-};
-
-// Load a paper figure only when someone requests it.
-const figures=[
-  ['overview',1,'From the studies to PairTrace','Controlled comparisons reveal what generators leave behind, where vision models encode it and why detectors miss it. Each finding informs a choice in PairTrace.'],
-  ['cues',3,'What cues do detectors use?', 'The same edits affect detectors differently. We vary the reconstruction residual, regeneration strength, frequency bands and decoder upsampling to separate the cues.'],
-  ['processing',4,'Why do detectors fail?', 'JPEG changes the direction separating photos and copies in feature space. Smoothing can move photos toward copies. A correlation between compression and the label can also create a shortcut.'],
-  ['layers',5,'Where is the trace?', 'Detection peaks in the middle of the network. Replacing individual activations and removing selected components reveals which ones build the signal, carry it forward or suppress it.'],
-  ['invariance',6,'Why does the trace fade?', 'Training on different views of a photo improves semantic recognition but reduces detection at the output. Removing late components in CLIP produces the opposite trade-off.'],
-  ['pairtrace',7,'How PairTrace works', 'Two frozen models supply intermediate features. We whiten and combine them, then weight one clean reader and 16 processing-specific readers according to the inferred processing state.']
-];
-const gallery=$('#gallery');
-let figureIndex=0;
-function showFigure(n){
-  figureIndex=(n+figures.length)%figures.length;
-  const [asset,page,title,caption]=figures[figureIndex];
-  const url='assets/figures/'+asset+'.png';
-  text('#figindex','Figure '+(figureIndex+1)+' of '+figures.length);
-  text('#figheading',title);
-  text('#figcaption',caption);
-  $('#paper-figure').alt=title+' '+caption;
-  $('#paper-figure').src=url;
-  $('#fullfig').href=url;
-  $('#pdfpage').href='https://openreview.net/pdf?id=izreXDbAh2#page='+page;
-  if(!gallery.open)gallery.showModal();
-}
-$('#paper-figures').onclick=()=>showFigure(0);
-$('#diagram').onclick=()=>showFigure(5);
-$('#prevfig').onclick=()=>showFigure(figureIndex-1);
-$('#nextfig').onclick=()=>showFigure(figureIndex+1);
-$('#gallery .close').onclick=()=>gallery.close();
-gallery.onclick=event=>{if(event.target===gallery)gallery.close()};
-gallery.onkeydown=event=>{
-  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
-    event.preventDefault();
-    showFigure(figureIndex+(event.key==='ArrowRight'?1:-1));
   }
 };
