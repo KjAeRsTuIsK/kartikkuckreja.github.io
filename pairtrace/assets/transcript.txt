@@ -67,7 +67,7 @@ A paper lorikeet perches on an illustrated cover labeled PairTrace. The full tit
 Kartik Kuckreja¹, Shan Jia², Athula Balachandran², Abhinav Dhall³, Muhammad Haris Khan¹
 
 1. Mohamed bin Zayed University of Artificial Intelligence
-2. Google
+2. YouTube (Google)
 3. Monash University
 
 Read the paper at https://openreview.net/pdf?id=izreXDbAh2

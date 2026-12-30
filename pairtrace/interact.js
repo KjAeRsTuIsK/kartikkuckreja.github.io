@@ -47,7 +47,7 @@ $('#another').onclick=()=>showExample(1);
 
 const cinema=$('#cinema'),movie=$('video');
 $('#watch').onclick=()=>{cinema.showModal();movie.play().catch(()=>{/* Native play control stays available. */})};
-$('.close').onclick=()=>cinema.close();
+$('#cinema .close').onclick=()=>cinema.close();
 cinema.addEventListener('click',e=>{if(e.target===cinema)cinema.close()});
 cinema.onclose=()=>{movie.pause();focus($('#watch'))};
 
@@ -179,5 +179,42 @@ $('#bib').onclick=async()=>{
     const range=document.createRange();range.selectNodeContents(code);
     const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
     text('#copy-note','Citation selected. Use your browser’s Copy command.');
+  }
+};
+
+// Load a paper figure only when someone requests it.
+const figures=[
+  ['overview',1,'From the studies to PairTrace','Controlled comparisons reveal what generators leave behind, where vision models encode it and why detectors miss it. Each finding informs a choice in PairTrace.'],
+  ['cues',3,'What cues do detectors use?', 'The same edits affect detectors differently. We vary the reconstruction residual, regeneration strength, frequency bands and decoder upsampling to separate the cues.'],
+  ['processing',4,'Why do detectors fail?', 'JPEG changes the direction separating photos and copies in feature space. Smoothing can move photos toward copies. A correlation between compression and the label can also create a shortcut.'],
+  ['layers',5,'Where is the trace?', 'Detection peaks in the middle of the network. Replacing individual activations and removing selected components reveals which ones build the signal, carry it forward or suppress it.'],
+  ['invariance',6,'Why does the trace fade?', 'Training on different views of a photo improves semantic recognition but reduces detection at the output. Removing late components in CLIP produces the opposite trade-off.'],
+  ['pairtrace',7,'How PairTrace works', 'Two frozen models supply intermediate features. We whiten and combine them, then weight one clean reader and 16 processing-specific readers according to the inferred processing state.']
+];
+const gallery=$('#gallery');
+let figureIndex=0;
+function showFigure(n){
+  figureIndex=(n+figures.length)%figures.length;
+  const [asset,page,title,caption]=figures[figureIndex];
+  const url='assets/figures/'+asset+'.png';
+  text('#figindex','Figure '+(figureIndex+1)+' of '+figures.length);
+  text('#figheading',title);
+  text('#figcaption',caption);
+  $('#paper-figure').alt=title+' '+caption;
+  $('#paper-figure').src=url;
+  $('#fullfig').href=url;
+  $('#pdfpage').href='https://openreview.net/pdf?id=izreXDbAh2#page='+page;
+  if(!gallery.open)gallery.showModal();
+}
+$('#paper-figures').onclick=()=>showFigure(0);
+$('#diagram').onclick=()=>showFigure(5);
+$('#prevfig').onclick=()=>showFigure(figureIndex-1);
+$('#nextfig').onclick=()=>showFigure(figureIndex+1);
+$('#gallery .close').onclick=()=>gallery.close();
+gallery.onclick=event=>{if(event.target===gallery)gallery.close()};
+gallery.onkeydown=event=>{
+  if(event.key==='ArrowLeft'||event.key==='ArrowRight'){
+    event.preventDefault();
+    showFigure(figureIndex+(event.key==='ArrowRight'?1:-1));
   }
 };
